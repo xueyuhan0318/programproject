@@ -44,13 +44,13 @@
         <Border Grid.Row="1" Grid.Column="0" Margin="4" BorderBrush="#FFD32F2F" BorderThickness="1">
             <TextBox x:Name="ContentTextBox"
                      Background="#FFF7F5EB"
-                     FontSize="14"
+                     FontSize="12"
                      FontFamily="Consolas"
                      IsReadOnly="True"
                      VerticalScrollBarVisibility="Auto"
                      HorizontalScrollBarVisibility="Auto"
                      TextWrapping="NoWrap"
-                     Padding="6"/>
+                     Padding="6" TextChanged="ContentTextBox_TextChanged"/>
         </Border>
 
         <!-- 中間分隔線 -->

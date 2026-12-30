@@ -531,5 +531,10 @@ namespace programproject
 
             return names.Count > 0 ? string.Join("、", names) : "（無）";
         }
+
+        private void ContentTextBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+
+        }
     }
 }
