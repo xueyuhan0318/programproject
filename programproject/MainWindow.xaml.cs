@@ -3,6 +3,7 @@ using LiveCharts.Wpf;
 using Microsoft.Win32;
 using System.IO;
 using System.Net.Http;
+using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Windows;
@@ -12,6 +13,7 @@ namespace programproject
 {
     public partial class MainWindow : Window
     {
+        // 若要固定 API 網址可直接填於此；留空則會讀取本機 data_4.json
         private readonly string waterQualityURL = "";
         private const string AllOption = "（全部）";
 
@@ -192,6 +194,87 @@ namespace programproject
             {
                 LoadingOverlay.Visibility = Visibility.Collapsed;
                 GetDataButton.IsEnabled = true;
+            }
+        }
+
+        /// <summary>
+        /// 將目前篩選後的「部分資料」匯出存檔（支援 JSON 與 CSV）
+        /// </summary>
+        private async void ExportButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (waterDataList.Count == 0)
+            {
+                MessageBox.Show("目前沒有可匯出的資料，請先點擊「取得水質」載入資料。", "提示",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            // 取得目前下拉選單篩選後的資料
+            var filteredData = GetFilteredData();
+
+            // 進一步依勾選的水質指標篩選
+            var selectedKeys = FieldWrapPanel.Children
+                .OfType<CheckBox>()
+                .Where(cb => cb.IsChecked == true)
+                .Select(cb => cb.Tag?.ToString() ?? string.Empty)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            var dataToExport = selectedKeys.Count > 0
+                ? filteredData.Where(d => selectedKeys.Contains(d.itemengabbreviation)).ToList()
+                : filteredData;
+
+            if (dataToExport.Count == 0)
+            {
+                MessageBox.Show("目前的篩選條件與勾選指標下沒有符合的資料可匯出。", "提示",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            string selectedCounty = CountyComboBox.SelectedItem?.ToString() ?? AllOption;
+            string selectedDam = DamComboBox.SelectedItem?.ToString() ?? AllOption;
+
+            SaveFileDialog saveFileDialog = new SaveFileDialog
+            {
+                Title = "匯出篩選後的水質資料",
+                Filter = "JSON 檔案 (*.json)|*.json|CSV 檔案 (*.csv)|*.csv",
+                DefaultExt = ".json",
+                FileName = $"水質資料_{selectedCounty}_{selectedDam}".Replace("（全部）", "全部")
+            };
+
+            if (saveFileDialog.ShowDialog() == true)
+            {
+                try
+                {
+                    string ext = Path.GetExtension(saveFileDialog.FileName).ToLowerInvariant();
+
+                    if (ext == ".csv")
+                    {
+                        var sb = new StringBuilder();
+                        sb.AppendLine("測站編號,測站名稱,水庫名稱,縣市,鄉鎮區,採樣日期,採樣水層,採樣深度,測項名稱,測項簡稱,數值,單位");
+
+                        foreach (var d in dataToExport)
+                        {
+                            sb.AppendLine($"{d.siteid},{d.sitename},{d.damname},{d.county},{d.township},{d.sampledate},{d.samplelayer},{d.sampledepth},{d.itemname},{d.itemengabbreviation},{d.itemvalue},{d.itemunit}");
+                        }
+
+                        // 使用 UTF-8 含 BOM，確保用 Excel 開啟不會亂碼
+                        await File.WriteAllTextAsync(saveFileDialog.FileName, sb.ToString(), new UTF8Encoding(true));
+                    }
+                    else
+                    {
+                        string json = JsonSerializer.Serialize(dataToExport, _jsonOptions);
+                        await File.WriteAllTextAsync(saveFileDialog.FileName, json, Encoding.UTF8);
+                    }
+
+                    StatusTextBlock.Text = $"已成功匯出 {dataToExport.Count} 筆資料至：{saveFileDialog.FileName}";
+                    MessageBox.Show($"成功匯出 {dataToExport.Count} 筆篩選後的資料！", "匯出成功",
+                        MessageBoxButton.OK, MessageBoxImage.Information);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"匯出失敗：\n{ex.Message}", "錯誤",
+                        MessageBoxButton.OK, MessageBoxImage.Error);
+                }
             }
         }
 
