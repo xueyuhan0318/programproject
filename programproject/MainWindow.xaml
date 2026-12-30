@@ -6,7 +6,7 @@
         xmlns:lvc="clr-namespace:LiveCharts.Wpf;assembly=LiveCharts.Wpf"
         xmlns:local="clr-namespace:programproject"
         mc:Ignorable="d"
-        Title="水庫水質監測資料 ver1" Height="900" Width="1400"
+        Title="水庫水質監測資料" Height="900" Width="1400"
         WindowStartupLocation="CenterScreen"
         WindowStyle="SingleBorderWindow"
         ResizeMode="CanResize">
